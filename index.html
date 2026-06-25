@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SolarCast — NTPC Dadri</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  /* ── TOKENS ─────────────────────────────────────────── */
+  :root {
+    --navy:      #0b1e3d;
+    --navy-mid:  #112952;
+    --navy-card: #162f5c;
+    --gold:      #f5a623;
+    --gold-lt:   #ffc85e;
+    --amber:     #e8830a;
+    --sky:       #4fc3f7;
+    --white:     #f0f4ff;
+    --muted:     #8ca3c8;
+    --danger:    #ef5350;
+    --success:   #66bb6a;
+    --radius:    12px;
+    --font-display: 'Georgia', serif;
+    --font-body:    'Inter', 'Segoe UI', sans-serif;
+    --font-mono:    'JetBrains Mono', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: var(--font-body);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ─────────────────────────────────────────── */
+  header {
+    background: linear-gradient(135deg, #071429 0%, var(--navy-mid) 100%);
+    border-bottom: 1px solid rgba(245,166,35,0.25);
+    padding: 24px 48px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .logo-sun {
+    width: 48px; height: 48px;
+    background: radial-gradient(circle, var(--gold-lt) 30%, var(--gold) 60%, transparent 70%);
+    border-radius: 50%;
+    box-shadow: 0 0 24px var(--gold), 0 0 48px rgba(245,166,35,0.3);
+    flex-shrink: 0;
+    animation: pulse-sun 4s ease-in-out infinite;
+  }
+  @keyframes pulse-sun {
+    0%,100% { box-shadow: 0 0 24px var(--gold), 0 0 48px rgba(245,166,35,0.3); }
+    50%      { box-shadow: 0 0 36px var(--gold), 0 0 72px rgba(245,166,35,0.5); }
+  }
+  .header-text h1 {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    color: var(--white);
+    letter-spacing: 0.02em;
+  }
+  .header-text p {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 2px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .header-badge {
+    margin-left: auto;
+    background: rgba(79,195,247,0.12);
+    border: 1px solid var(--sky);
+    color: var(--sky);
+    font-size: 0.75rem;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── LAYOUT ─────────────────────────────────────────── */
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 36px 32px;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 20px 16px; }
+    header { padding: 18px 20px; }
+  }
+
+  /* ── CARDS ───────────────────────────────────────────── */
+  .card {
+    background: var(--navy-card);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+  .card-body { padding: 20px; }
+
+  /* ── INPUT PANEL ─────────────────────────────────────── */
+  .input-panel { display: flex; flex-direction: column; gap: 20px; }
+
+  .date-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .date-row label {
+    color: var(--muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  input[type="date"] {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    padding: 7px 12px;
+    outline: none;
+    width: 160px;
+    transition: border-color 0.2s;
+  }
+  input[type="date"]:focus { border-color: var(--gold); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); }
+
+  /* ── TABS ────────────────────────────────────────────── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 8px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--gold);
+    color: var(--navy);
+  }
+
+  /* ── BLOCK GRID ──────────────────────────────────────── */
+  .block-grid-wrap {
+    max-height: 340px;
+    overflow-y: auto;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+  .block-grid-wrap::-webkit-scrollbar { width: 5px; }
+  .block-grid-wrap::-webkit-scrollbar-track { background: transparent; }
+  .block-grid-wrap::-webkit-scrollbar-thumb { background: rgba(245,166,35,0.3); border-radius: 4px; }
+
+  .block-grid {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr 1fr;
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+  }
+  .block-grid .gh { /* grid header */
+    position: sticky; top: 0; z-index: 1;
+    background: #0d2347;
+    color: var(--muted);
+    padding: 7px 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.68rem;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .block-grid .gc { /* grid cell */
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .block-grid .gc.label {
+    color: var(--muted);
+    font-size: 0.68rem;
+    padding-left: 10px;
+    min-width: 64px;
+  }
+  .block-grid input[type="number"] {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 5px;
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 4px 6px;
+    outline: none;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+  }
+  .block-grid input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .block-grid input[type="number"]:focus { border-color: var(--gold); }
+  .block-grid .row-even { background: rgba(255,255,255,0.015); }
+
+  /* ── PASTE PANEL ─────────────────────────────────────── */
+  .paste-panel { display: flex; flex-direction: column; gap: 12px; }
+  .paste-label {
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  textarea {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 10px 12px;
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+    transition: border-color 0.2s;
+    min-height: 90px;
+  }
+  textarea:focus { border-color: var(--gold); }
+  textarea::placeholder { color: rgba(140,163,200,0.5); }
+
+  /* ── BUTTONS ─────────────────────────────────────────── */
+  .btn-row { display: flex; gap: 10px; }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 10px 18px;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--gold);
+    color: var(--navy);
+    flex: 1;
+  }
+  .btn-primary:hover { background: var(--gold-lt); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { background: #4a4a2a; color: #888; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    background: rgba(255,255,255,0.07);
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.11); color: var(--white); }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(11,30,61,0.3);
+    border-top-color: var(--navy);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── RIGHT PANEL ─────────────────────────────────────── */
+  .right-panel { display: flex; flex-direction: column; gap: 20px; }
+
+  /* ── KPI STRIP ───────────────────────────────────────── */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .kpi {
+    background: var(--navy-card);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s ease;
+  }
+  .kpi.loaded::before { transform: scaleX(1); }
+  .kpi-label {
+    color: var(--muted);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    color: var(--gold-lt);
+    line-height: 1;
+  }
+  .kpi-unit {
+    color: var(--muted);
+    font-size: 0.72rem;
+    margin-top: 4px;
+  }
+
+  /* ── CHART ───────────────────────────────────────────── */
+  .chart-wrap {
+    position: relative;
+    height: 280px;
+  }
+  .chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .chart-empty svg { opacity: 0.25; }
+
+  /* ── TABLE ───────────────────────────────────────────── */
+  .table-wrap {
+    max-height: 300px;
+    overflow-y: auto;
+    border-radius: 8px;
+  }
+  .table-wrap::-webkit-scrollbar { width: 5px; }
+  .table-wrap::-webkit-scrollbar-thumb { background: rgba(245,166,35,0.3); border-radius: 4px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    font-family: var(--font-mono);
+  }
+  thead th {
+    position: sticky; top: 0; z-index: 1;
+    background: #0d2347;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-size: 0.65rem;
+    padding: 9px 14px;
+    text-align: right;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  thead th:first-child { text-align: left; }
+  tbody tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+  tbody td {
+    padding: 6px 14px;
+    text-align: right;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    color: var(--white);
+  }
+  tbody td:first-child { text-align: left; color: var(--muted); }
+  .gen-bar {
+    display: inline-block;
+    height: 8px;
+    background: linear-gradient(90deg, var(--amber), var(--gold));
+    border-radius: 4px;
+    vertical-align: middle;
+    margin-right: 8px;
+    min-width: 2px;
+  }
+
+  /* ── ERROR ───────────────────────────────────────────── */
+  .error-msg {
+    background: rgba(239,83,80,0.12);
+    border: 1px solid rgba(239,83,80,0.3);
+    border-radius: 8px;
+    color: #ef9a9a;
+    font-size: 0.8rem;
+    padding: 10px 14px;
+    display: none;
+  }
+
+  /* ── DOWNLOAD ────────────────────────────────────────── */
+  .download-btn {
+    display: none;
+    background: rgba(102,187,106,0.12);
+    border: 1px solid rgba(102,187,106,0.3);
+    border-radius: 8px;
+    color: var(--success);
+    font-size: 0.78rem;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transition: background 0.2s;
+  }
+  .download-btn:hover { background: rgba(102,187,106,0.2); }
+
+  /* ── EMPTY STATE ─────────────────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty-state h3 {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: rgba(240,244,255,0.5);
+    margin-bottom: 8px;
+  }
+  .empty-state p { font-size: 0.78rem; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-sun"></div>
+  <div class="header-text">
+    <h1>SolarCast</h1>
+    <p>NTPC Dadri · Day-Ahead Generation Forecast · 96-Block</p>
+  </div>
+  <span class="header-badge">XGBoost · R² 0.90</span>
+</header>
+
+<main>
+  <!-- ── LEFT: INPUT ── -->
+  <div class="input-panel">
+
+    <!-- Date row -->
+    <div class="card">
+      <div class="card-header">
+        <div class="dot"></div>
+        <span class="card-title">Forecast Target Date</span>
+      </div>
+      <div class="card-body">
+        <div class="date-row">
+          <label>Tomorrow's Date</label>
+          <input type="date" id="target-date" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Input mode tabs -->
+    <div class="card">
+      <div class="card-header">
+        <div class="dot"></div>
+        <span class="card-title">Enter 96-Block Values</span>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchMode('paste')">Paste CSV</button>
+          <button class="tab-btn" onclick="switchMode('table')">Edit Grid</button>
+        </div>
+
+        <!-- PASTE MODE -->
+        <div id="paste-mode" class="paste-panel">
+          <div style="color:var(--muted);font-size:0.73rem;line-height:1.6;background:rgba(79,195,247,0.07);border:1px solid rgba(79,195,247,0.15);border-radius:8px;padding:10px 12px;">
+            Paste 3 columns × 96 rows in order:<br>
+            <strong style="color:var(--sky)">GHI (W/m²)</strong> · <strong style="color:var(--sky)">Temp (°C)</strong> · <strong style="color:var(--sky)">Today's Actual Gen (MW)</strong>
+          </div>
+          <div>
+            <div class="paste-label">Tomorrow's GHI forecast (96 values, one per line)</div>
+            <textarea id="pa-ghi" rows="4" placeholder="400.2&#10;415.7&#10;..."></textarea>
+          </div>
+          <div>
+            <div class="paste-label">Tomorrow's Temperature forecast (96 values)</div>
+            <textarea id="pa-temp" rows="4" placeholder="35.1&#10;35.4&#10;..."></textarea>
+          </div>
+          <div>
+            <div class="paste-label">Today's Actual Generation (96 values, for lag feature)</div>
+            <textarea id="pa-gen" rows="4" placeholder="0&#10;0&#10;0.25&#10;..."></textarea>
+          </div>
+        </div>
+
+        <!-- GRID MODE -->
+        <div id="table-mode" style="display:none;">
+          <div class="block-grid-wrap">
+            <div class="block-grid" id="block-grid">
+              <div class="gh">Block</div>
+              <div class="gh">GHI (W/m²)</div>
+              <div class="gh">Temp (°C)</div>
+              <div class="gh">Today Gen (MW)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="error-msg" id="input-error">⚠ Please check your input values.</div>
+
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="loadSample()">Load Sample</button>
+          <button class="btn btn-primary" id="predict-btn" onclick="runForecast()">
+            Run Forecast →
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── RIGHT: OUTPUT ── -->
+  <div class="right-panel">
+
+    <!-- KPIs -->
+    <div class="kpi-strip">
+      <div class="kpi" id="kpi-energy">
+        <div class="kpi-label">Total Energy</div>
+        <div class="kpi-value" id="kv-energy">—</div>
+        <div class="kpi-unit">MWh tomorrow</div>
+      </div>
+      <div class="kpi" id="kpi-peak">
+        <div class="kpi-label">Peak Generation</div>
+        <div class="kpi-value" id="kv-peak">—</div>
+        <div class="kpi-unit">MW maximum</div>
+      </div>
+      <div class="kpi" id="kpi-blocks">
+        <div class="kpi-label">Active Blocks</div>
+        <div class="kpi-value" id="kv-blocks">—</div>
+        <div class="kpi-unit">of 96 (>0.05 MW)</div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card">
+      <div class="card-header">
+        <div class="dot"></div>
+        <span class="card-title">Generation Profile</span>
+        <button class="download-btn" id="dl-btn" onclick="downloadCSV()">⬇ Download CSV</button>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="gen-chart"></canvas>
+          <div class="chart-empty" id="chart-empty">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-5"/>
+            </svg>
+            Run a forecast to see the 96-block generation profile
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="dot"></div>
+        <span class="card-title">Block-by-Block Forecast</span>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <div id="table-empty" class="empty-state">
+            <h3>No forecast yet</h3>
+            <p>Enter your GHI and temperature values,<br>then click <em>Run Forecast</em>.</p>
+          </div>
+          <table id="result-table" style="display:none;">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>GHI W/m²</th>
+                <th>Temp °C</th>
+                <th>Predicted MW</th>
+              </tr>
+            </thead>
+            <tbody id="result-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────
+let chartInstance = null;
+let forecastResult = null;
+let inputMode = 'paste';
+
+// ── INIT ───────────────────────────────────────────────────────
+(function init() {
+  // Set default date to tomorrow
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  document.getElementById('target-date').value = tomorrow.toISOString().slice(0, 10);
+
+  // Build editable grid (96 rows)
+  buildGrid();
+})();
+
+// ── GRID ───────────────────────────────────────────────────────
+function buildGrid() {
+  const grid = document.getElementById('block-grid');
+  // Clear existing rows (keep headers)
+  const headers = Array.from(grid.querySelectorAll('.gh'));
+  grid.innerHTML = '';
+  headers.forEach(h => grid.appendChild(h));
+
+  for (let i = 0; i < 96; i++) {
+    const h = Math.floor(i * 15 / 60).toString().padStart(2, '0');
+    const m = ((i * 15) % 60).toString().padStart(2, '0');
+    const cls = i % 2 === 0 ? 'gc label' : 'gc label row-even';
+    const rowCls = i % 2 === 0 ? 'gc' : 'gc row-even';
+
+    grid.innerHTML += `
+      <div class="${cls}">${h}:${m}</div>
+      <div class="${rowCls}"><input type="number" step="0.1" min="0" id="g-ghi-${i}" value="0" /></div>
+      <div class="${rowCls}"><input type="number" step="0.1" id="g-tmp-${i}" value="30" /></div>
+      <div class="${rowCls}"><input type="number" step="0.01" min="0" id="g-gen-${i}" value="0" /></div>
+    `;
+  }
+}
+
+// ── TABS ───────────────────────────────────────────────────────
+function switchMode(mode) {
+  inputMode = mode;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('paste-mode').style.display = mode === 'paste' ? 'flex' : 'none';
+  document.getElementById('table-mode').style.display = mode === 'table' ? 'block' : 'none';
+}
+
+// ── PARSE HELPERS ──────────────────────────────────────────────
+function parseLines(text) {
+  return text.trim().split(/[\n,\s]+/).map(Number).filter(v => !isNaN(v));
+}
+
+function getInputArrays() {
+  if (inputMode === 'paste') {
+    const ghi     = parseLines(document.getElementById('pa-ghi').value);
+    const temp    = parseLines(document.getElementById('pa-temp').value);
+    const prevGen = parseLines(document.getElementById('pa-gen').value);
+    return { ghi, temp, prevGen };
+  } else {
+    const ghi = [], temp = [], prevGen = [];
+    for (let i = 0; i < 96; i++) {
+      ghi.push(parseFloat(document.getElementById(`g-ghi-${i}`).value) || 0);
+      temp.push(parseFloat(document.getElementById(`g-tmp-${i}`).value) || 30);
+      prevGen.push(parseFloat(document.getElementById(`g-gen-${i}`).value) || 0);
+    }
+    return { ghi, temp, prevGen };
+  }
+}
+
+// ── LOAD SAMPLE ────────────────────────────────────────────────
+async function loadSample() {
+  const res = await fetch('/sample');
+  const s   = await res.json();
+
+  document.getElementById('pa-ghi').value  = s.today_ghi.join('\n');
+  document.getElementById('pa-temp').value = s.today_temp.join('\n');
+  document.getElementById('pa-gen').value  = s.prev_gen.join('\n');
+
+  // Also fill grid
+  for (let i = 0; i < 96; i++) {
+    const gi = document.getElementById(`g-ghi-${i}`);
+    const ti = document.getElementById(`g-tmp-${i}`);
+    const pi = document.getElementById(`g-gen-${i}`);
+    if (gi) gi.value = s.today_ghi[i];
+    if (ti) ti.value = s.today_temp[i];
+    if (pi) pi.value = s.prev_gen[i];
+  }
+
+  document.getElementById('target-date').value = '2026-06-17';
+}
+
+// ── FORECAST ───────────────────────────────────────────────────
+async function runForecast() {
+  const errEl  = document.getElementById('input-error');
+  const btn    = document.getElementById('predict-btn');
+  errEl.style.display = 'none';
+
+  const { ghi, temp, prevGen } = getInputArrays();
+  const targetDate = document.getElementById('target-date').value;
+
+  // Validate
+  if (ghi.length !== 96 || temp.length !== 96 || prevGen.length !== 96) {
+    errEl.textContent = `⚠ Need exactly 96 values each. Got GHI:${ghi.length}, Temp:${temp.length}, Gen:${prevGen.length}.`;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Forecasting…';
+
+  try {
+    const res = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ghi, temp, prev_gen: prevGen, target_date: targetDate }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    forecastResult = { preds: data.predictions, ghi, temp, targetDate };
+    renderResults(data, ghi, temp, targetDate);
+
+  } catch (e) {
+    errEl.textContent = '⚠ Forecast failed: ' + e.message;
+    errEl.style.display = 'block';
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Run Forecast →';
+}
+
+// ── RENDER ─────────────────────────────────────────────────────
+function renderResults(data, ghi, temp, targetDate) {
+  const preds = data.predictions;
+  const activeBlocks = preds.filter(p => p > 0.05).length;
+
+  // KPIs
+  ['energy', 'peak', 'blocks'].forEach(k => {
+    document.getElementById(`kpi-${k}`).classList.add('loaded');
+  });
+  document.getElementById('kv-energy').textContent = data.total_energy_mwh.toFixed(2);
+  document.getElementById('kv-peak').textContent   = data.peak_mw.toFixed(3);
+  document.getElementById('kv-blocks').textContent = activeBlocks;
+
+  // Chart
+  document.getElementById('chart-empty').style.display = 'none';
+  const labels = Array.from({length: 96}, (_, i) => {
+    const h = Math.floor(i * 15 / 60).toString().padStart(2,'0');
+    const m = ((i * 15) % 60).toString().padStart(2,'0');
+    return `${h}:${m}`;
+  });
+
+  if (chartInstance) chartInstance.destroy();
+  const ctx = document.getElementById('gen-chart').getContext('2d');
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Predicted Generation (MW)',
+          data: preds,
+          borderColor: '#f5a623',
+          backgroundColor: 'rgba(245,166,35,0.12)',
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: true,
+          tension: 0.3,
+        },
+        {
+          label: 'GHI / 200 (scaled)',
+          data: ghi.map(g => g / 200),
+          borderColor: 'rgba(79,195,247,0.5)',
+          borderWidth: 1,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          fill: false,
+          tension: 0.3,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 600 },
+      plugins: {
+        legend: {
+          labels: { color: '#8ca3c8', font: { size: 11 }, boxWidth: 14 }
+        },
+        tooltip: {
+          backgroundColor: '#0d2347',
+          borderColor: 'rgba(245,166,35,0.3)',
+          borderWidth: 1,
+          titleColor: '#f0f4ff',
+          bodyColor: '#8ca3c8',
+          callbacks: {
+            label: ctx => {
+              if (ctx.datasetIndex === 0) return ` ${ctx.parsed.y.toFixed(3)} MW`;
+              return ` GHI: ${(ctx.parsed.y * 200).toFixed(1)} W/m²`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#8ca3c8', maxTicksLimit: 12, font: { size: 10 } },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        },
+        y: {
+          ticks: { color: '#8ca3c8', font: { size: 10 } },
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          title: { display: true, text: 'MW', color: '#8ca3c8', font: { size: 10 } }
+        }
+      }
+    }
+  });
+
+  // Table
+  document.getElementById('table-empty').style.display = 'none';
+  const table = document.getElementById('result-table');
+  table.style.display = 'table';
+  const tbody = document.getElementById('result-tbody');
+  const peakMW = Math.max(...preds);
+  tbody.innerHTML = preds.map((p, i) => {
+    const h = Math.floor(i * 15 / 60).toString().padStart(2,'0');
+    const m = ((i * 15) % 60).toString().padStart(2,'0');
+    const barW = Math.round((p / peakMW) * 80);
+    return `<tr>
+      <td>${targetDate} ${h}:${m}</td>
+      <td>${ghi[i].toFixed(1)}</td>
+      <td>${temp[i].toFixed(1)}</td>
+      <td><span class="gen-bar" style="width:${barW}px"></span>${p.toFixed(4)}</td>
+    </tr>`;
+  }).join('');
+
+  // Show download
+  document.getElementById('dl-btn').style.display = 'inline-block';
+}
+
+// ── DOWNLOAD ───────────────────────────────────────────────────
+function downloadCSV() {
+  if (!forecastResult) return;
+  const { preds, ghi, temp, targetDate } = forecastResult;
+  let csv = 'Block,Timestamp,GHI_W/m2,Temp_C,Predicted_Generation_MW\n';
+  preds.forEach((p, i) => {
+    const h = Math.floor(i * 15 / 60).toString().padStart(2,'0');
+    const m = ((i * 15) % 60).toString().padStart(2,'0');
+    csv += `${i+1},${targetDate} ${h}:${m},${ghi[i]},${temp[i]},${p}\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `NTPC_Dadri_Forecast_${targetDate}.csv`;
+  a.click();
+}
+</script>
+</body>
+</html>
